@@ -49,5 +49,9 @@ public class Cotizacion
     [Column(TypeName = "decimal(18,2)")]
     public decimal Desperdicio { get; set; }
 
+    // opcion con la que se aprobo: barata o rapida
+    [StringLength(10)]
+    public string Opcion { get; set; } = Opciones.Barata;
+
     public List<DetalleCotizacion> Detalles { get; set; } = new();
 }

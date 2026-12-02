@@ -3,6 +3,8 @@
     ViewData["Title"] = "Cotización #" + Model.Id;
     // solo viene cuando es borrador (calculo en vivo del core)
     var r = ViewBag.Resultado as ResultadoCotizacion;
+    var barata = ViewBag.Barata as ResultadoCotizacion;
+    var rapida = ViewBag.Rapida as ResultadoCotizacion;
     bool esBorrador = Model.Estado == EstadoCotizacion.Borrador;
 }
 
@@ -17,6 +19,72 @@
         </span>
     </div>
 </div>
+
+@if (esBorrador && r!.Productos.Any())
+{
+    @* ========== comparativa: opcion mas barata vs mas rapida ========== *@
+    <div class="tarjeta mb-4">
+        <h2 class="h6 fw-semibold mb-1"><i class="bi bi-arrow-left-right me-1"></i>Comparar opciones</h2>
+        <p class="subtitulo small mb-3">El core calcula 2 veces: eligiendo siempre al proveedor más barato o al que entrega más rápido.</p>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-3 small">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th class="text-end">💲 Más barata</th>
+                        <th class="text-end">⚡ Más rápida</th>
+                        <th class="text-end">Diferencia (rápida − barata)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Costo de materiales</td>
+                        <td class="text-end">$@barata!.Costo.ToString("N2")</td>
+                        <td class="text-end">$@rapida!.Costo.ToString("N2")</td>
+                        <td class="text-end @(rapida.Costo > barata.Costo ? "text-danger" : "text-success")">@((rapida.Costo - barata.Costo).ToString("+$#,##0.00;-$#,##0.00;$0.00"))</td>
+                    </tr>
+                    <tr class="fw-semibold">
+                        <td>Precio sugerido (con IVA)</td>
+                        <td class="text-end">$@barata.Total.ToString("N2")</td>
+                        <td class="text-end">$@rapida.Total.ToString("N2")</td>
+                        <td class="text-end @(rapida.Total > barata.Total ? "text-danger" : "text-success")">@((rapida.Total - barata.Total).ToString("+$#,##0.00;-$#,##0.00;$0.00"))</td>
+                    </tr>
+                    <tr>
+                        <td>Plazo de entrega</td>
+                        <td class="text-end">@(barata.PlazoDias == 0 ? "Inmediato" : barata.PlazoDias + " días")</td>
+                        <td class="text-end">@(rapida.PlazoDias == 0 ? "Inmediato" : rapida.PlazoDias + " días")</td>
+                        <td class="text-end @(rapida.PlazoDias < barata.PlazoDias ? "text-success" : "")">@(rapida.PlazoDias - barata.PlazoDias) días</td>
+                    </tr>
+                    <tr>
+                        <td>Merma por corte</td>
+                        <td class="text-end">$@barata.Desperdicio.ToString("N2")</td>
+                        <td class="text-end">$@rapida.Desperdicio.ToString("N2")</td>
+                        <td class="text-end">@((rapida.Desperdicio - barata.Desperdicio).ToString("+$#,##0.00;-$#,##0.00;$0.00"))</td>
+                    </tr>
+                    <tr>
+                        <td>Sobrante que va a bodega</td>
+                        <td class="text-end">$@barata.ValorSobrante.ToString("N2")</td>
+                        <td class="text-end">$@rapida.ValorSobrante.ToString("N2")</td>
+                        <td class="text-end">@((rapida.ValorSobrante - barata.ValorSobrante).ToString("+$#,##0.00;-$#,##0.00;$0.00"))</td>
+                    </tr>
+                    <tr>
+                        <td>Comisión del vendedor</td>
+                        <td class="text-end">$@barata.Comision.ToString("N2")</td>
+                        <td class="text-end">$@rapida.Comision.ToString("N2")</td>
+                        <td class="text-end">@((rapida.Comision - barata.Comision).ToString("+$#,##0.00;-$#,##0.00;$0.00"))</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="subtitulo small">Ver desglose de:</span>
+            <a asp-action="Detalle" asp-route-id="@Model.Id" asp-route-opcion="@Opciones.Barata"
+               class="btn btn-sm @(r.Opcion == Opciones.Barata ? "btn-app" : "btn-outline-secondary")">💲 Más barata</a>
+            <a asp-action="Detalle" asp-route-id="@Model.Id" asp-route-opcion="@Opciones.Rapida"
+               class="btn btn-sm @(r.Opcion == Opciones.Rapida ? "btn-app" : "btn-outline-secondary")">⚡ Más rápida</a>
+        </div>
+    </div>
+}
 
 <div class="row g-4">
     @* ========== izquierda: productos y desglose ========== *@
@@ -121,6 +189,41 @@
                                         </td>
                                         <td class="text-end pe-4">$@m.Subtotal.ToString("N2")</td>
                                     </tr>
+                                    @if (m.Opciones.Count > 1)
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="ps-4 pe-4 pt-0 border-top-0">
+                                                <details>
+                                                    <summary class="subtitulo small">Comparar los @m.Opciones.Count proveedores de @m.Nombre</summary>
+                                                    <table class="table table-sm small mb-1 mt-1">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Proveedor</th>
+                                                                <th class="text-end">Precio</th>
+                                                                <th class="text-end">Paquete</th>
+                                                                <th class="text-end">Paquetes</th>
+                                                                <th class="text-end">Pagaría</th>
+                                                                <th class="text-end">Días</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            @foreach (var o in m.Opciones.OrderBy(x => x.CostoCompra))
+                                                            {
+                                                                <tr class="@(o.Elegido ? "table-success fw-semibold" : "")">
+                                                                    <td>@o.Proveedor @if (o.Elegido) { <span class="badge text-bg-success">elegido</span> }</td>
+                                                                    <td class="text-end">$@o.Precio.ToString("N2")</td>
+                                                                    <td class="text-end">@(o.CantidadPorPaquete == 1 ? "suelto" : o.CantidadPorPaquete.ToString("0.##"))</td>
+                                                                    <td class="text-end">@o.Paquetes</td>
+                                                                    <td class="text-end">$@o.CostoCompra.ToString("N2")</td>
+                                                                    <td class="text-end">@o.DiasEntrega</td>
+                                                                </tr>
+                                                            }
+                                                        </tbody>
+                                                    </table>
+                                                </details>
+                                            </td>
+                                        </tr>
+                                    }
                                 }
                             </tbody>
                         </table>
@@ -166,7 +269,16 @@
     @* ========== derecha: resumen del calculo ========== *@
     <div class="col-lg-4 d-flex flex-column gap-4">
         <div class="tarjeta">
-            <h2 class="h6 fw-semibold mb-3"><i class="bi bi-calculator me-1"></i>Resumen</h2>
+            <h2 class="h6 fw-semibold mb-3"><i class="bi bi-calculator me-1"></i>Resumen
+                @if (esBorrador)
+                {
+                    <span class="badge text-bg-secondary ms-1">@Opciones.Nombre(r!.Opcion)</span>
+                }
+                else if (Model.Estado == EstadoCotizacion.Aprobada)
+                {
+                    <span class="badge text-bg-success ms-1">Aprobada: @Opciones.Nombre(Model.Opcion).ToLower()</span>
+                }
+            </h2>
             @if (esBorrador)
             {
                 <dl class="row mb-0 small">
@@ -241,8 +353,9 @@
 
             <div class="tarjeta">
                 <form asp-action="Aprobar" asp-route-id="@Model.Id" method="post" class="mb-2"
-                      onsubmit="return confirm('Al aprobar se descuenta el stock de bodega. ¿Continuar?');">
-                    <button class="btn btn-app w-100" @(r.Problemas.Any() ? "disabled" : "")><i class="bi bi-check-lg me-1"></i>Aprobar cotización</button>
+                      onsubmit="return confirm('Se aprueba con la opción @Opciones.Nombre(r.Opcion).ToLower() y se descuenta el stock de bodega. ¿Continuar?');">
+                    <input type="hidden" name="opcion" value="@r.Opcion" />
+                    <button class="btn btn-app w-100" @(r.Problemas.Any() ? "disabled" : "")><i class="bi bi-check-lg me-1"></i>Aprobar con la opción @Opciones.Nombre(r.Opcion).ToLower()</button>
                 </form>
                 <form asp-action="Rechazar" asp-route-id="@Model.Id" method="post">
                     <button class="btn btn-outline-danger w-100"><i class="bi bi-x-lg me-1"></i>Rechazar</button>

@@ -1,8 +1,18 @@
 namespace InsecomCotizador.Models;
 
+// las 2 formas de elegir proveedor que compara el core
+public static class Opciones
+{
+    public const string Barata = "barata";   // el que cobra menos por todo lo que hay que comprar
+    public const string Rapida = "rapida";   // el que entrega en menos dias
+
+    public static string Nombre(string opcion) => opcion == Rapida ? "Más rápida" : "Más barata";
+}
+
 // resultado del core (no es tabla, lo armo en el controlador para mostrarlo)
 public class ResultadoCotizacion
 {
+    public string Opcion { get; set; } = Opciones.Barata;
     public List<LineaProducto> Productos { get; set; } = new();
 
     public decimal Costo { get; set; }
@@ -59,4 +69,19 @@ public class LineaMaterial
     public decimal Sobrante { get; set; }        // lo que sobra del paquete y va a bodega
     public decimal CostoMerma { get; set; }
     public decimal Subtotal { get; set; }
+
+    // todos los proveedores que venden este material, para comparar por que se eligio uno
+    public List<OpcionProveedor> Opciones { get; set; } = new();
+}
+
+// un proveedor comparado: cuanto costaria comprarle lo que falta
+public class OpcionProveedor
+{
+    public string Proveedor { get; set; } = "";
+    public decimal Precio { get; set; }
+    public decimal CantidadPorPaquete { get; set; }
+    public int Paquetes { get; set; }
+    public decimal CostoCompra { get; set; }
+    public int DiasEntrega { get; set; }
+    public bool Elegido { get; set; }
 }

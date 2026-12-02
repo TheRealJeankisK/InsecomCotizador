@@ -55,6 +55,15 @@ flowchart TD
 9. **Al aprobar**, se vuelve a calcular, se **descuenta el stock** de bodega, **se suma el sobrante** de los paquetes y se guardan el precio de cada producto, el total, el plazo, la comisión y el desperdicio. Una cotización aprobada ya no se puede editar ni borrar.
 10. Si falta un material y ningún proveedor lo vende, o un producto no tiene receta, la cotización **no se puede aprobar** y la pantalla dice qué falta.
 
+**Comparativa de opciones:** el core se ejecuta **2 veces** con un criterio distinto para elegir proveedor:
+
+| Opción | Cómo elige proveedor (dentro del `foreach` de precios) |
+|---|---|
+| 💲 **Más barata** | `if` el costo total de la compra es menor (si empatan, el que entrega antes) |
+| ⚡ **Más rápida** | `if` entrega en menos días (si empatan, el más barato) |
+
+La pantalla las muestra lado a lado (costo, precio sugerido, plazo, merma, sobrante y comisión, con la diferencia), permite ver el desglose de cada una y **aprobar con la opción elegida** (queda guardada en la cotización). Además, debajo de cada material comprado se puede abrir la **comparación de todos sus proveedores**: precio, paquete, paquetes necesarios, cuánto se pagaría y días, marcando el elegido.
+
 **Desperdicio en pantalla:** cada material muestra *receta + merma*, cuántos paquetes se compran y cuánto sobra; el resumen muestra la **merma en dinero (y % del costo)** y el **valor del sobrante** que queda en bodega.
 
 > Ejemplo: 3 tableros de iluminación necesitan 90 borneras. No hay en bodega y el proveedor más conveniente las vende en paquetes de 50 → se compran 2 paquetes (100) y **sobran 10, que entran a bodega**. La lámina pide 8,94 m² + 12 % de merma = 10,01 m² (1,07 m² se pierden al cortar).

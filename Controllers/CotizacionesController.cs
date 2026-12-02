@@ -57,14 +57,26 @@ public class CotizacionesController : Controller
     }
 
     // paso 2: agregar productos y ver el calculo del core
-    public async Task<IActionResult> Detalle(int id)
+    public async Task<IActionResult> Detalle(int id, string opcion = Opciones.Barata)
     {
         var cotizacion = await CargarCotizacion(id);
         if (cotizacion == null) return NotFound();
 
         // si es borrador calculo en vivo; si ya se aprobo muestro lo que se guardo
         if (cotizacion.Estado == EstadoCotizacion.Borrador)
-            ViewBag.Resultado = await Calcular(cotizacion);
+        {
+            // calculo las 2 opciones para compararlas lado a lado
+            var barata = await Calcular(cotizacion, Opciones.Barata);
+            var rapida = await Calcular(cotizacion, Opciones.Rapida);
+            ViewBag.Barata = barata;
+            ViewBag.Rapida = rapida;
+
+            // el desglose muestra la opcion que se eligio arriba
+            if (opcion == Opciones.Rapida)
+                ViewBag.Resultado = rapida;
+            else
+                ViewBag.Resultado = barata;
+        }
 
         ViewBag.Productos = new SelectList(
             await _db.Productos.Where(p => p.Receta.Any()).OrderBy(p => p.Nombre).ToListAsync(), "Id", "Nombre");
@@ -122,8 +134,12 @@ public class CotizacionesController : Controller
     // paso 3: aprobar = guardo el resultado, descuento stock y queda la comision del vendedor
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Aprobar(int id)
+    public async Task<IActionResult> Aprobar(int id, string opcion = Opciones.Barata)
     {
+        // solo acepto las 2 opciones que existen
+        if (opcion != Opciones.Rapida)
+            opcion = Opciones.Barata;
+
         var cotizacion = await CargarCotizacion(id);
         if (cotizacion == null) return NotFound();
 
@@ -134,11 +150,11 @@ public class CotizacionesController : Controller
         }
 
         // vuelvo a calcular aqui (el stock pudo cambiar desde que se abrio la pagina)
-        var r = await Calcular(cotizacion);
+        var r = await Calcular(cotizacion, opcion);
         if (r.Problemas.Any())
         {
             TempData["Error"] = "No se puede aprobar: " + string.Join(" ", r.Problemas);
-            return RedirectToAction(nameof(Detalle), new { id });
+            return RedirectToAction(nameof(Detalle), new { id, opcion });
         }
 
         // descuento de bodega lo que sale de bodega y sumo lo que sobro de los paquetes
@@ -171,10 +187,11 @@ public class CotizacionesController : Controller
         cotizacion.Comision = r.Comision;
         cotizacion.PlazoDias = r.PlazoDias;
         cotizacion.Desperdicio = r.Desperdicio;
+        cotizacion.Opcion = opcion;
         cotizacion.Estado = EstadoCotizacion.Aprobada;
         await _db.SaveChangesAsync();
 
-        TempData["Mensaje"] = $"Cotización aprobada. Se descontó el stock y la comisión de {cotizacion.Vendedor!.Nombre} es ${r.Comision:N2}.";
+        TempData["Mensaje"] = $"Cotización aprobada con la opción {Opciones.Nombre(opcion).ToLower()}. Se descontó el stock y la comisión de {cotizacion.Vendedor!.Nombre} es ${r.Comision:N2}.";
         return RedirectToAction(nameof(Detalle), new { id });
     }
 
@@ -219,9 +236,10 @@ public class CotizacionesController : Controller
     // por cada producto -> por cada material de su receta -> le sumo la merma de corte
     // -> si hay stock uso bodega, si no el proveedor mas barato comprando paquetes completos (lo que sobra va a bodega)
     // luego costo + margen + iva y la comision del vendedor segun el rango
-    private async Task<ResultadoCotizacion> Calcular(Cotizacion cotizacion)
+    // opcion: "barata" elige el proveedor que cobra menos, "rapida" el que entrega antes
+    private async Task<ResultadoCotizacion> Calcular(Cotizacion cotizacion, string opcion)
     {
-        var r = new ResultadoCotizacion();
+        var r = new ResultadoCotizacion { Opcion = opcion };
 
         var config = await _db.Configuraciones.FirstOrDefaultAsync();
         r.MargenPct = config?.Margen ?? 0;
@@ -280,8 +298,8 @@ public class CotizacionesController : Controller
                     lm.DeBodega = disponible[material.Id];
                     lm.AComprar = lm.NecesitoTotal - lm.DeBodega;
 
-                    // busco el proveedor mas barato, pero comparo lo que de verdad pago:
-                    // el proveedor vende paquetes completos (rollo de 100 m), asi que redondeo hacia arriba
+                    // comparo a todos los proveedores con lo que de verdad pago:
+                    // venden paquetes completos (rollo de 100 m), asi que redondeo hacia arriba
                     PrecioProveedor? mejor = null;
                     decimal mejorCosto = 0;
                     int mejorPaquetes = 0;
@@ -290,7 +308,27 @@ public class CotizacionesController : Controller
                         int paquetes = (int)Math.Ceiling(lm.AComprar / precio.CantidadPorPaquete);
                         decimal costoCompra = paquetes * precio.CantidadPorPaquete * precio.Precio;
 
-                        if (mejor == null || costoCompra < mejorCosto)
+                        // guardo cada proveedor para mostrar la comparacion en pantalla
+                        lm.Opciones.Add(new OpcionProveedor
+                        {
+                            Proveedor = precio.Proveedor!.Nombre, Precio = precio.Precio, CantidadPorPaquete = precio.CantidadPorPaquete,
+                            Paquetes = paquetes, CostoCompra = costoCompra, DiasEntrega = precio.DiasEntrega
+                        });
+
+                        // decido si este proveedor es mejor que el que llevo segun la opcion
+                        bool esMejor;
+                        if (mejor == null)
+                            esMejor = true;
+                        else if (opcion == Opciones.Rapida)
+                            // gana el que entrega antes; si empatan en dias, el mas barato
+                            esMejor = precio.DiasEntrega < mejor.DiasEntrega
+                                      || (precio.DiasEntrega == mejor.DiasEntrega && costoCompra < mejorCosto);
+                        else
+                            // gana el que cobra menos; si empatan en costo, el que entrega antes
+                            esMejor = costoCompra < mejorCosto
+                                      || (costoCompra == mejorCosto && precio.DiasEntrega < mejor.DiasEntrega);
+
+                        if (esMejor)
                         {
                             mejor = precio;
                             mejorCosto = costoCompra;
@@ -305,6 +343,14 @@ public class CotizacionesController : Controller
                     else
                     {
                         lm.Proveedor = mejor.Proveedor!.Nombre;
+
+                        // marco en la comparacion cual quedo elegido
+                        foreach (var o in lm.Opciones)
+                        {
+                            if (o.Proveedor == lm.Proveedor)
+                                o.Elegido = true;
+                        }
+
                         lm.PrecioProveedor = mejor.Precio;
                         lm.DiasEntrega = mejor.DiasEntrega;
                         lm.CantidadPorPaquete = mejor.CantidadPorPaquete;
