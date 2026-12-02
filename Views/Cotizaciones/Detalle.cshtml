@@ -63,7 +63,7 @@
                             <thead>
                                 <tr>
                                     <th class="ps-4">Material</th>
-                                    <th class="text-end">Necesito</th>
+                                    <th class="text-end">Necesito <span class="fw-normal">(con merma)</span></th>
                                     <th class="text-end">De bodega</th>
                                     <th class="text-end">A comprar</th>
                                     <th>Proveedor</th>
@@ -75,7 +75,13 @@
                                 {
                                     <tr>
                                         <td class="ps-4">@m.Nombre</td>
-                                        <td class="text-end">@m.Necesito.ToString("0.##") @m.Unidad</td>
+                                        <td class="text-end">
+                                            @m.NecesitoTotal.ToString("0.##") @m.Unidad
+                                            @if (m.Merma > 0)
+                                            {
+                                                <span class="subtitulo d-block">receta @m.Necesito.ToString("0.##") + merma <span class="text-danger">@m.Merma.ToString("0.##")</span></span>
+                                            }
+                                        </td>
                                         <td class="text-end">
                                             @m.DeBodega.ToString("0.##")
                                             <span class="subtitulo d-block">× $@m.CostoBodega.ToString("N2")</span>
@@ -85,6 +91,14 @@
                                             {
                                                 <span class="text-warning-emphasis fw-semibold">@m.AComprar.ToString("0.##")</span>
                                                 <span class="subtitulo d-block">× $@m.PrecioProveedor.ToString("N2")</span>
+                                                @if (m.CantidadPorPaquete > 1)
+                                                {
+                                                    <span class="subtitulo d-block">@m.Paquetes paq. de @m.CantidadPorPaquete.ToString("0.##")</span>
+                                                }
+                                                @if (m.Sobrante > 0)
+                                                {
+                                                    <span class="badge text-bg-info">sobran @m.Sobrante.ToString("0.##") → bodega</span>
+                                                }
                                             }
                                             else
                                             {
@@ -173,6 +187,14 @@
                     <dt class="col-7 fw-normal">Comisión (@r.ComisionPct.ToString("0.##") %)</dt>
                     <dd class="col-5 text-end">$@r.Comision.ToString("N2")</dd>
                 </dl>
+                <hr />
+                <h3 class="h6 fw-semibold mb-2"><i class="bi bi-recycle me-1"></i>Desperdicio</h3>
+                <dl class="row mb-0 small">
+                    <dt class="col-7 fw-normal">Merma por corte</dt>
+                    <dd class="col-5 text-end text-danger">$@r.Desperdicio.ToString("N2") <span class="subtitulo">(@r.DesperdicioPct.ToString("0.#") % del costo)</span></dd>
+                    <dt class="col-7 fw-normal">Sobrante de paquetes (va a bodega)</dt>
+                    <dd class="col-5 text-end">$@r.ValorSobrante.ToString("N2")</dd>
+                </dl>
             }
             else
             {
@@ -194,6 +216,8 @@
                         <dd class="col-5 text-end">@(Model.PlazoDias == 0 ? "Inmediato" : Model.PlazoDias + " días")</dd>
                         <dt class="col-7 fw-normal">Comisión de @Model.Vendedor?.Nombre</dt>
                         <dd class="col-5 text-end">$@Model.Comision.ToString("N2")</dd>
+                        <dt class="col-7 fw-normal">Desperdicio por corte</dt>
+                        <dd class="col-5 text-end text-danger">$@Model.Desperdicio.ToString("N2")</dd>
                     </dl>
                 }
             }
@@ -223,7 +247,7 @@
                 <form asp-action="Rechazar" asp-route-id="@Model.Id" method="post">
                     <button class="btn btn-outline-danger w-100"><i class="bi bi-x-lg me-1"></i>Rechazar</button>
                 </form>
-                <p class="subtitulo small mt-2 mb-0">Al aprobar se descuenta de bodega lo que se usa y queda registrada la comisión del vendedor.</p>
+                <p class="subtitulo small mt-2 mb-0">Al aprobar se descuenta de bodega lo que se usa, entra a bodega lo que sobra de los paquetes y queda registrada la comisión del vendedor.</p>
             </div>
         }
     </div>

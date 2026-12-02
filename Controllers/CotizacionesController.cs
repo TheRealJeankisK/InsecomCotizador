@@ -141,15 +141,16 @@ public class CotizacionesController : Controller
             return RedirectToAction(nameof(Detalle), new { id });
         }
 
-        // descuento de bodega lo que el calculo dijo que sale de bodega
+        // descuento de bodega lo que sale de bodega y sumo lo que sobro de los paquetes
         foreach (var linea in r.Productos)
         {
             foreach (var m in linea.Materiales)
             {
-                if (m.DeBodega > 0)
+                if (m.DeBodega > 0 || m.Sobrante > 0)
                 {
                     var material = await _db.Materiales.FindAsync(m.MaterialId);
                     material!.Stock -= m.DeBodega;
+                    material.Stock += m.Sobrante;
                 }
             }
         }
@@ -169,6 +170,7 @@ public class CotizacionesController : Controller
         cotizacion.Total = r.Total;
         cotizacion.Comision = r.Comision;
         cotizacion.PlazoDias = r.PlazoDias;
+        cotizacion.Desperdicio = r.Desperdicio;
         cotizacion.Estado = EstadoCotizacion.Aprobada;
         await _db.SaveChangesAsync();
 
@@ -214,7 +216,8 @@ public class CotizacionesController : Controller
     }
 
     // ================= CORE =================
-    // por cada producto -> por cada material de su receta -> si hay stock uso bodega, si no el proveedor mas barato
+    // por cada producto -> por cada material de su receta -> le sumo la merma de corte
+    // -> si hay stock uso bodega, si no el proveedor mas barato comprando paquetes completos (lo que sobra va a bodega)
     // luego costo + margen + iva y la comision del vendedor segun el rango
     private async Task<ResultadoCotizacion> Calcular(Cotizacion cotizacion)
     {
@@ -251,26 +254,48 @@ public class CotizacionesController : Controller
                 {
                     MaterialId = material.Id, Nombre = material.Nombre, Unidad = material.Unidad,
                     Necesito = item.CantidadPorUnidad * detalle.Cantidad,
-                    CostoBodega = material.CostoUnitario
+                    CostoBodega = material.CostoUnitario,
+                    MermaPct = material.MermaPct
                 };
 
-                if (disponible[material.Id] >= lm.Necesito)
+                // desperdicio por corte: al cortar lamina o cable siempre se pierde un poco
+                lm.Merma = lm.Necesito * material.MermaPct / 100;
+                lm.NecesitoTotal = lm.Necesito + lm.Merma;
+
+                // lo que va por unidades no se parte (si salen 2.1 breakers uso 3)
+                if (Listas.UnidadesEnteras.Contains(material.Unidad))
+                {
+                    lm.NecesitoTotal = Math.Ceiling(lm.NecesitoTotal);
+                    lm.Merma = lm.NecesitoTotal - lm.Necesito;
+                }
+
+                if (disponible[material.Id] >= lm.NecesitoTotal)
                 {
                     // alcanza la bodega
-                    lm.DeBodega = lm.Necesito;
+                    lm.DeBodega = lm.NecesitoTotal;
                 }
                 else
                 {
                     // uso lo que haya y el resto se compra
                     lm.DeBodega = disponible[material.Id];
-                    lm.AComprar = lm.Necesito - lm.DeBodega;
+                    lm.AComprar = lm.NecesitoTotal - lm.DeBodega;
 
-                    // busco el proveedor mas barato para este material
+                    // busco el proveedor mas barato, pero comparo lo que de verdad pago:
+                    // el proveedor vende paquetes completos (rollo de 100 m), asi que redondeo hacia arriba
                     PrecioProveedor? mejor = null;
+                    decimal mejorCosto = 0;
+                    int mejorPaquetes = 0;
                     foreach (var precio in material.Precios)
                     {
-                        if (mejor == null || precio.Precio < mejor.Precio)
+                        int paquetes = (int)Math.Ceiling(lm.AComprar / precio.CantidadPorPaquete);
+                        decimal costoCompra = paquetes * precio.CantidadPorPaquete * precio.Precio;
+
+                        if (mejor == null || costoCompra < mejorCosto)
+                        {
                             mejor = precio;
+                            mejorCosto = costoCompra;
+                            mejorPaquetes = paquetes;
+                        }
                     }
 
                     if (mejor == null)
@@ -282,6 +307,13 @@ public class CotizacionesController : Controller
                         lm.Proveedor = mejor.Proveedor!.Nombre;
                         lm.PrecioProveedor = mejor.Precio;
                         lm.DiasEntrega = mejor.DiasEntrega;
+                        lm.CantidadPorPaquete = mejor.CantidadPorPaquete;
+                        lm.Paquetes = mejorPaquetes;
+                        lm.Comprado = mejorPaquetes * mejor.CantidadPorPaquete;
+
+                        // lo que sobra del paquete no se bota, se queda en bodega
+                        lm.Sobrante = lm.Comprado - lm.AComprar;
+                        r.ValorSobrante += lm.Sobrante * mejor.Precio;
 
                         // el plazo de la cotizacion es la entrega mas larga
                         if (mejor.DiasEntrega > r.PlazoDias)
@@ -289,8 +321,18 @@ public class CotizacionesController : Controller
                     }
                 }
 
+                // resto lo que use y sumo el sobrante (otro producto de esta cotizacion lo puede usar)
                 disponible[material.Id] -= lm.DeBodega;
+                disponible[material.Id] += lm.Sobrante;
+
+                // se cobra lo que se usa (con la merma), el sobrante no porque queda en bodega
                 lm.Subtotal = lm.DeBodega * lm.CostoBodega + lm.AComprar * lm.PrecioProveedor;
+
+                // cuanto dinero es la merma (al costo promedio de este material)
+                if (lm.NecesitoTotal > 0)
+                    lm.CostoMerma = Math.Round(lm.Subtotal / lm.NecesitoTotal * lm.Merma, 2);
+                r.Desperdicio += lm.CostoMerma;
+
                 linea.Costo += lm.Subtotal;
                 linea.Materiales.Add(lm);
             }
@@ -300,6 +342,10 @@ public class CotizacionesController : Controller
             r.Costo += linea.Costo;
             r.Productos.Add(linea);
         }
+
+        // que parte del costo es desperdicio
+        if (r.Costo > 0)
+            r.DesperdicioPct = Math.Round(r.Desperdicio / r.Costo * 100, 1);
 
         r.ValorMargen = Math.Round(r.Costo * r.MargenPct / 100, 2);
         r.Subtotal = Math.Round(r.Costo + r.ValorMargen, 2);

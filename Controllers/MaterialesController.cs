@@ -141,6 +141,7 @@ public class MaterialesController : Controller
         {
             existente.Precio = nuevo.Precio;
             existente.DiasEntrega = nuevo.DiasEntrega;
+            existente.CantidadPorPaquete = nuevo.CantidadPorPaquete;
         }
         else
         {

@@ -29,9 +29,12 @@ Está en **`Controllers/CotizacionesController.cs`**, método **`Calcular`**, es
 ```mermaid
 flowchart TD
     A[foreach producto de la cotización] --> B[foreach material de su receta<br/>necesito = cantidad por unidad × unidades]
-    B --> C{¿alcanza el stock?}
+    B --> M[+ merma por corte<br/>necesito × merma %]
+    M --> C{¿alcanza el stock?}
     C -- Sí --> D[Sale de bodega<br/>con el costo de bodega]
-    C -- No --> E[Usa lo que haya en bodega<br/>y compra el resto al proveedor más barato]
+    C -- No --> E[Usa lo que haya en bodega y compra el resto<br/>foreach proveedor: paquetes completos<br/>gana el que cobra menos en total]
+    E --> S[Lo que sobra del paquete<br/>vuelve a bodega]
+    S --> F
     D --> F[Sumar al costo]
     E --> F
     F -->|siguiente material / producto| B
@@ -42,13 +45,19 @@ flowchart TD
 **Reglas del cálculo**
 
 1. **Por cada producto** de la cotización → **por cada material de su receta** se calcula cuánto hace falta.
-2. **Si alcanza el stock** de bodega, se usa con el costo de bodega. **Si no**, se usa lo que haya y el resto se compra al **proveedor más barato** de ese material.
-3. El **plazo de entrega** es el mayor tiempo de entrega de lo que hay que comprar (si todo sale de bodega, es inmediato).
-4. Si dos productos usan el mismo material, el stock se va descontando mientras se recorre, para no contarlo dos veces (diccionario `disponible`).
-5. **Costo + margen = subtotal** y **subtotal + IVA = precio sugerido**. El margen y el IVA se configuran en *Parámetros → Margen e IVA*.
-6. **Comisión:** se busca en qué rango de las reglas de comisión cae el subtotal y se aplica ese porcentaje.
-7. **Al aprobar**, se vuelve a calcular, se **descuenta el stock** de bodega y se guardan el precio de cada producto, el total, el plazo y la comisión. Una cotización aprobada ya no se puede editar ni borrar.
-8. Si falta un material y ningún proveedor lo vende, o un producto no tiene receta, la cotización **no se puede aprobar** y la pantalla dice qué falta.
+2. **Merma por corte:** a lo que pide la receta se le suma el porcentaje que se pierde al cortar ese material (lámina 12 %, cable 5 %…). Ese desperdicio se cobra y se muestra en dinero.
+3. **Si alcanza el stock** de bodega, se usa con el costo de bodega. **Si no**, se usa lo que haya y el resto se compra al **proveedor más barato** de ese material.
+4. **Paquetes completos:** cada proveedor vende por paquete (rollo de 100 m, plancha de 2,98 m², caja de 10…). Se compran paquetes enteros (redondeo hacia arriba) y el proveedor más barato es el que **cobra menos por todo lo que hay que comprar**, no el de menor precio unitario. Lo que **sobra** del paquete no se cobra al cliente y **entra a bodega** al aprobar.
+5. El **plazo de entrega** es el mayor tiempo de entrega de lo que hay que comprar (si todo sale de bodega, es inmediato).
+6. Si dos productos usan el mismo material, el stock se va descontando mientras se recorre, para no contarlo dos veces (diccionario `disponible`); el sobrante de un paquete lo puede usar el siguiente producto.
+7. **Costo + margen = subtotal** y **subtotal + IVA = precio sugerido**. El margen y el IVA se configuran en *Parámetros → Margen e IVA*.
+8. **Comisión:** se busca en qué rango de las reglas de comisión cae el subtotal y se aplica ese porcentaje.
+9. **Al aprobar**, se vuelve a calcular, se **descuenta el stock** de bodega, **se suma el sobrante** de los paquetes y se guardan el precio de cada producto, el total, el plazo, la comisión y el desperdicio. Una cotización aprobada ya no se puede editar ni borrar.
+10. Si falta un material y ningún proveedor lo vende, o un producto no tiene receta, la cotización **no se puede aprobar** y la pantalla dice qué falta.
+
+**Desperdicio en pantalla:** cada material muestra *receta + merma*, cuántos paquetes se compran y cuánto sobra; el resumen muestra la **merma en dinero (y % del costo)** y el **valor del sobrante** que queda en bodega.
+
+> Ejemplo: 3 tableros de iluminación necesitan 90 borneras. No hay en bodega y el proveedor más conveniente las vende en paquetes de 50 → se compran 2 paquetes (100) y **sobran 10, que entran a bodega**. La lámina pide 8,94 m² + 12 % de merma = 10,01 m² (1,07 m² se pierden al cortar).
 
 **Ejemplo real (con los datos de la demo):** 13 tableros de distribución necesitan 13 breakers 3P 32 A. En bodega hay 12 → se usan los 12 a $48,50 y se compra 1 a Distribuidora Eléctrica Quito a $49,90 (más barato que Schneider a $52,00), con un plazo de 3 días. Al aprobar, el stock de ese breaker queda en 0.
 

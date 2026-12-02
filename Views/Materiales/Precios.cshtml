@@ -24,6 +24,7 @@
                             <th class="ps-4">Proveedor</th>
                             <th class="text-end">Precio</th>
                             <th class="text-end">Días de entrega</th>
+                            <th class="text-end">Se vende por</th>
                             <th class="pe-4"></th>
                         </tr>
                     </thead>
@@ -35,11 +36,12 @@
                                     @p.Proveedor!.Nombre
                                     @if (p == masBarato)
                                     {
-                                        <span class="badge text-bg-success ms-1">Más barato</span>
+                                        <span class="badge text-bg-success ms-1">Más barato por unidad</span>
                                     }
                                 </td>
                                 <td class="text-end">$@p.Precio.ToString("N2")</td>
                                 <td class="text-end">@p.DiasEntrega</td>
+                                <td class="text-end">@(p.CantidadPorPaquete == 1 ? "suelto" : "paquete de " + p.CantidadPorPaquete.ToString("0.##") + " " + Model.Unidad)</td>
                                 <td class="text-end pe-4">
                                     <form asp-action="QuitarPrecio" asp-route-id="@p.Id" method="post" class="d-inline">
                                         <button class="btn btn-sm btn-outline-danger" title="Quitar"><i class="bi bi-x-lg"></i></button>
@@ -49,7 +51,7 @@
                         }
                         @if (!Model.Precios.Any())
                         {
-                            <tr><td colspan="4" class="text-center subtitulo py-4">Ningún proveedor tiene precio registrado para este material.</td></tr>
+                            <tr><td colspan="5" class="text-center subtitulo py-4">Ningún proveedor tiene precio registrado para este material.</td></tr>
                         }
                     </tbody>
                 </table>
@@ -72,13 +74,18 @@
                     </div>
                     <div class="row">
                         <div class="col-6 mb-3">
-                            <label class="form-label" for="Precio">Precio</label>
+                            <label class="form-label" for="Precio">Precio por @Model.Unidad</label>
                             <input type="number" step="0.01" min="0.01" name="Precio" id="Precio" class="form-control" required />
                         </div>
                         <div class="col-6 mb-3">
                             <label class="form-label" for="DiasEntrega">Días</label>
                             <input type="number" min="0" max="365" name="DiasEntrega" id="DiasEntrega" class="form-control" required />
                         </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="CantidadPorPaquete">Se vende por paquete de</label>
+                        <input type="number" step="0.01" min="0.01" name="CantidadPorPaquete" id="CantidadPorPaquete" value="1" class="form-control" required />
+                        <div class="form-text">1 = se vende suelto. Ej.: rollo de cable = 100 (m), caja de breakers = 10.</div>
                     </div>
                     <button class="btn btn-app w-100"><i class="bi bi-plus-lg me-1"></i>Guardar precio</button>
                 </form>

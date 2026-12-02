@@ -45,5 +45,9 @@ public class Cotizacion
     [Display(Name = "Plazo (días)")]
     public int PlazoDias { get; set; }
 
+    // cuanto dinero se pierde por merma de corte (se guarda al aprobar)
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal Desperdicio { get; set; }
+
     public List<DetalleCotizacion> Detalles { get; set; } = new();
 }

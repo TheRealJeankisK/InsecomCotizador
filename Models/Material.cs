@@ -33,6 +33,12 @@ public class Material
     [Display(Name = "Costo unitario")]
     public decimal CostoUnitario { get; set; }
 
+    // porcentaje que se pierde al cortar o instalar (lamina, cable...), 0 si no se corta
+    [Range(0, 50, ErrorMessage = "La merma va de 0 a 50 %. Ej.: 5")]
+    [Column(TypeName = "decimal(5,2)")]
+    [Display(Name = "Merma por corte (%)")]
+    public decimal MermaPct { get; set; }
+
     // precios de cada proveedor para este material
     public List<PrecioProveedor> Precios { get; set; } = new();
 }

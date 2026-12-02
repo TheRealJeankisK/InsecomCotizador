@@ -20,6 +20,7 @@
                     <th>Categoría</th>
                     <th class="text-end">Stock</th>
                     <th class="text-end">Costo unitario</th>
+                    <th class="text-end">Merma</th>
                     <th class="text-center">Proveedores</th>
                     <th class="text-end pe-4">Acciones</th>
                 </tr>
@@ -35,6 +36,7 @@
                             <span class="@(m.Stock == 0 ? "text-danger fw-bold" : "")">@m.Stock.ToString("0.##") @m.Unidad</span>
                         </td>
                         <td class="text-end">$@m.CostoUnitario.ToString("N2")</td>
+                        <td class="text-end">@(m.MermaPct == 0 ? "—" : m.MermaPct.ToString("0.#") + " %")</td>
                         <td class="text-center">@m.Precios.Count</td>
                         <td class="text-end pe-4 text-nowrap">
                             <a asp-action="Precios" asp-route-id="@m.Id" class="btn btn-sm btn-outline-secondary" title="Precios"><i class="bi bi-cash-coin"></i> Precios</a>
@@ -45,7 +47,7 @@
                 }
                 @if (!Model.Any())
                 {
-                    <tr><td colspan="6" class="text-center subtitulo py-4">No hay materiales registrados.</td></tr>
+                    <tr><td colspan="7" class="text-center subtitulo py-4">No hay materiales registrados.</td></tr>
                 }
             </tbody>
         </table>

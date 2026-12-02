@@ -30,7 +30,7 @@ public static class Listas
         { "Tablero NEMA 3R", "Tablero NEMA 12", "Gabinete NEMA 3R", "Centro de control de motores (MCC)",
           "Panel de control / PLC", "Tablero de distribución", "Junction box", "Otro" };
 
-    public static readonly string[] Unidades = { "u", "m", "kg", "l", "par", "rollo" };
+    public static readonly string[] Unidades = { "u", "m", "m2", "kg", "l", "par", "rollo" };
 
     // unidades que no se pueden partir (no existe medio breaker en bodega)
     public static readonly string[] UnidadesEnteras = { "u", "par", "rollo" };
