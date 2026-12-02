@@ -248,3 +248,21 @@ body {
     font-size: .8rem;
     color: #6b7280;
 }
+
+/* barras de los reportes (el ancho lo pone la vista en %) */
+.barra {
+    height: 6px;
+    background: #eef0f3;
+    border-radius: 3px;
+    margin-top: 4px;
+    overflow: hidden;
+}
+.barra span {
+    display: block;
+    height: 100%;
+    background: var(--color-verde);
+    border-radius: 3px;
+}
+.barra-roja span {
+    background: #dc3545;
+}

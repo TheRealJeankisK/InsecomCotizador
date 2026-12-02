@@ -15,6 +15,7 @@ Hoy, cotizar un tablero implica revisar a mano qué materiales lleva, cuánto ha
 
 1. [El core: cálculo de la cotización](#1-el-core-cálculo-de-la-cotización-progreso-2)
 2. [Cómo probar el core paso a paso](#2-cómo-probar-el-core-paso-a-paso)
+   - [Reportes y comparativas](#reportes-y-comparativas)
 3. [Administración (lo que alimenta el core)](#3-administración-lo-que-alimenta-el-core)
 4. [Modelo de datos](#4-modelo-de-datos)
 5. [Dónde está cada cosa en el código](#5-dónde-está-cada-cosa-en-el-código)
@@ -77,6 +78,19 @@ La pantalla las muestra lado a lado (costo, precio sugerido, plazo, merma, sobra
 3. Agregar productos con su cantidad. La pantalla muestra, por cada material, cuánto sale de bodega, cuánto se compra, a qué proveedor y a qué precio, y a la derecha el resumen (costo, margen, IVA, precio sugerido, plazo y comisión).
 4. **Probar que el admin impacta en el core:** ir a *Producción → Materiales*, bajar el stock de un material y volver a la cotización → ahora ese material se compra al proveedor. Lo mismo pasa al cambiar un precio de proveedor, el margen o las reglas de comisión.
 5. **Aprobar**: se descuenta el stock (se ve en Materiales) y la comisión aparece en *Vendedores → Comisión ganada*.
+
+### Reportes y comparativas
+
+Página **Reportes** (`Controllers/ReportesController.cs`), calculada con `foreach` e `if` sobre las cotizaciones guardadas:
+
+| Reporte | Qué compara |
+|---|---|
+| Resumen | Vendido (sin IVA), tasa de aprobación, desperdicio total y % del costo, cuántas se aprobaron con la opción barata o rápida |
+| Ranking de vendedores | Aprobadas / rechazadas / borradores, % de éxito, vendido y comisión |
+| Ventas por sector | Cuánto se vende a cada sector de clientes (petróleo, minería…) |
+| Desperdicio por material | Cuánto material se perdió al cortar en lo aprobado (receta × merma %) y su valor |
+| Productos vendidos | Unidades, ingresos y merma por unidad fabricada |
+| Comparativa de proveedores | En cuántos materiales es el más barato o el más rápido, días promedio y cuánto cobra frente al costo de bodega |
 
 ## 3. Administración (lo que alimenta el core)
 
@@ -216,7 +230,8 @@ erDiagram
 
 | Carpeta / archivo | Qué contiene |
 |---|---|
-| `Controllers/CotizacionesController.cs` | **El core**: crear cotización, agregar productos, `Calcular`, aprobar y rechazar. |
+| `Controllers/CotizacionesController.cs` | **El core**: crear cotización, agregar productos, `Calcular` (opción barata o rápida, merma y paquetes), aprobar y rechazar. |
+| `Controllers/ReportesController.cs` | Reportes y comparativas de todo el sistema. |
 | `Models/` | Las tablas como clases de C#. `ResultadoCotizacion.cs` no es tabla: guarda el resultado del cálculo para mostrarlo. |
 | `Data/AppDbContext.cs` | Lista de tablas y sus relaciones (qué se borra en cascada y qué no). |
 | `Views/Cotizaciones/` | Pantallas del core (lista, nueva cotización, detalle con el desglose). |
