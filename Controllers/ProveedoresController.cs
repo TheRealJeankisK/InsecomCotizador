@@ -34,6 +34,12 @@ public class ProveedoresController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Guardar(Proveedor proveedor)
     {
+        // nombre repetido (sin importar mayusculas ni espacios)
+        proveedor.Nombre = proveedor.Nombre?.Trim() ?? "";
+        var nombre = proveedor.Nombre.ToLower();
+        if (await _db.Proveedores.AnyAsync(x => x.Nombre.ToLower() == nombre && x.Id != proveedor.Id))
+            ModelState.AddModelError(nameof(proveedor.Nombre), "Ya existe un proveedor con ese nombre.");
+
         if (!ModelState.IsValid)
             return View("Formulario", proveedor);
 

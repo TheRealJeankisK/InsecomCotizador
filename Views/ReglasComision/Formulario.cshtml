@@ -8,6 +8,7 @@
         <div class="tarjeta">
             <h1 class="h4 titulo-pagina mb-4">@ViewData["Title"]</h1>
             <form asp-action="Guardar" method="post">
+                <partial name="_AvisoErrores" />
                 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
                 <input type="hidden" asp-for="Id" />
                 <div class="row">

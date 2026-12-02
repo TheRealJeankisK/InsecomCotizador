@@ -1,7 +1,7 @@
 @model Producto
 @{
     ViewData["Title"] = Model.Id == 0 ? "Nuevo producto" : "Editar producto";
-    var tipos = new[] { "Tablero NEMA 3R", "Tablero NEMA 12", "Gabinete NEMA 3R", "Centro de control de motores (MCC)", "Panel de control / PLC", "Tablero de distribución", "Junction box", "Otro" };
+    var tipos = Listas.TiposProducto;  // la misma lista que revisa el back
 }
 
 <div class="row justify-content-center">
@@ -9,10 +9,12 @@
         <div class="tarjeta">
             <h1 class="h4 titulo-pagina mb-4">@ViewData["Title"]</h1>
             <form asp-action="Guardar" method="post">
+                <partial name="_AvisoErrores" />
                 <input type="hidden" asp-for="Id" />
                 <div class="mb-3">
                     <label asp-for="Nombre" class="form-label"></label>
                     <input asp-for="Nombre" class="form-control" placeholder="Ej: Tablero de control 60x40" />
+                    <div class="form-text">Mínimo 3 caracteres, con letras. No se puede repetir. Ej.: Tablero de control 60x40</div>
                     <span asp-validation-for="Nombre" class="text-danger small"></span>
                 </div>
                 <div class="mb-3">
@@ -24,6 +26,7 @@
                             <option value="@t">@t</option>
                         }
                     </select>
+                    <div class="form-text">Elige uno de la lista.</div>
                     <span asp-validation-for="Tipo" class="text-danger small"></span>
                 </div>
                 <div class="mb-3">

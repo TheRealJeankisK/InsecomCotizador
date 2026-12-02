@@ -45,6 +45,20 @@ public class MaterialesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Guardar(Material material)
     {
+        // nombre repetido (sin importar mayusculas ni espacios)
+        material.Nombre = material.Nombre?.Trim() ?? "";
+        var nombre = material.Nombre.ToLower();
+        if (await _db.Materiales.AnyAsync(x => x.Nombre.ToLower() == nombre && x.Id != material.Id))
+            ModelState.AddModelError(nameof(material.Nombre), "Ya existe un material con ese nombre.");
+
+        // la unidad tiene que ser una de la lista
+        if (!string.IsNullOrEmpty(material.Unidad) && !Listas.Unidades.Contains(material.Unidad))
+            ModelState.AddModelError(nameof(material.Unidad), "Elige una unidad de la lista.");
+
+        // lo que se cuenta por unidades no puede tener decimales (no hay 2.5 breakers)
+        if (Listas.UnidadesEnteras.Contains(material.Unidad) && material.Stock % 1 != 0)
+            ModelState.AddModelError(nameof(material.Stock), "Con esta unidad el stock debe ser un número entero. Ej.: 12");
+
         // validacion en el back: la categoria tiene que existir de verdad en la bd
         if (!await _db.Categorias.AnyAsync(c => c.Id == material.CategoriaId))
             ModelState.AddModelError(nameof(material.CategoriaId), "Elige una categoría válida.");
@@ -104,6 +118,15 @@ public class MaterialesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AgregarPrecio(PrecioProveedor nuevo)
     {
+        // validacion en el back: el material y el proveedor tienen que existir
+        if (!await _db.Materiales.AnyAsync(m => m.Id == nuevo.MaterialId))
+        {
+            TempData["Error"] = "El material no existe.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (!await _db.Proveedores.AnyAsync(p => p.Id == nuevo.ProveedorId))
+            ModelState.AddModelError(nameof(nuevo.ProveedorId), "Proveedor no válido.");
+
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "Elige un proveedor, un precio mayor a 0 y los días de entrega.";

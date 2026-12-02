@@ -35,6 +35,16 @@ public class ProductosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Guardar(Producto producto)
     {
+        // nombre repetido (sin importar mayusculas ni espacios)
+        producto.Nombre = producto.Nombre?.Trim() ?? "";
+        var nombre = producto.Nombre.ToLower();
+        if (await _db.Productos.AnyAsync(x => x.Nombre.ToLower() == nombre && x.Id != producto.Id))
+            ModelState.AddModelError(nameof(producto.Nombre), "Ya existe un producto con ese nombre.");
+
+        // el tipo tiene que ser uno de la lista (no confio en lo que manda el form)
+        if (!string.IsNullOrEmpty(producto.Tipo) && !Listas.TiposProducto.Contains(producto.Tipo))
+            ModelState.AddModelError(nameof(producto.Tipo), "Elige un tipo de la lista.");
+
         if (!ModelState.IsValid)
             return View("Formulario", producto);
 
@@ -102,6 +112,13 @@ public class ProductosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AgregarMaterial(ProductoMaterial item)
     {
+        // el producto tiene que existir (antes daba error 500)
+        if (!await _db.Productos.AnyAsync(p => p.Id == item.ProductoId))
+        {
+            TempData["Error"] = "El producto no existe.";
+            return RedirectToAction(nameof(Index));
+        }
+
         // validacion en el back: el material tiene que existir (no confio en lo que manda el form)
         if (!await _db.Materiales.AnyAsync(m => m.Id == item.MaterialId))
             ModelState.AddModelError(nameof(item.MaterialId), "Material no válido.");

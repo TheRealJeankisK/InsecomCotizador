@@ -10,6 +10,7 @@ public class Material
 
     [Required(ErrorMessage = "El nombre es obligatorio.")]
     [StringLength(150)]
+    [RegularExpression(Formatos.Nombre, ErrorMessage = "Debe tener al menos 3 caracteres y alguna letra.")]
     public string Nombre { get; set; } = "";
 
     // fk a la categoria (se elige con un dropdown, no se escribe el id)
@@ -27,7 +28,7 @@ public class Material
     [Column(TypeName = "decimal(18,2)")]
     public decimal Stock { get; set; }
 
-    [Range(0, 1000000, ErrorMessage = "El costo no puede ser negativo.")]
+    [Range(0.01, 1000000, ErrorMessage = "El costo debe ser mayor a 0. Ej.: 48.50")]
     [Column(TypeName = "decimal(18,2)")]
     [Display(Name = "Costo unitario")]
     public decimal CostoUnitario { get; set; }

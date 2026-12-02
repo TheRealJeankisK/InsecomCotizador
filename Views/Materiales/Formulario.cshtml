@@ -8,10 +8,12 @@
         <div class="tarjeta">
             <h1 class="h4 titulo-pagina mb-4">@ViewData["Title"]</h1>
             <form asp-action="Guardar" method="post">
+                <partial name="_AvisoErrores" />
                 <input type="hidden" asp-for="Id" />
                 <div class="mb-3">
                     <label asp-for="Nombre" class="form-label"></label>
                     <input asp-for="Nombre" class="form-control" placeholder="Ej: Breaker 3P 32 A" />
+                    <div class="form-text">Mínimo 3 caracteres, con letras. No se puede repetir. Ej.: Breaker 3P 32 A</div>
                     <span asp-validation-for="Nombre" class="text-danger small"></span>
                 </div>
                 <div class="mb-3">
@@ -23,19 +25,28 @@
                 </div>
                 <div class="mb-3">
                     <label asp-for="Unidad" class="form-label"></label>
-                    <input asp-for="Unidad" class="form-control" placeholder="u, m, kg…" />
+                    <select asp-for="Unidad" class="form-select">
+                        <option value="">Selecciona…</option>
+                        @foreach (var u in Listas.Unidades)
+                        {
+                            <option value="@u">@u</option>
+                        }
+                    </select>
+                    <div class="form-text">u = unidad, m = metro, kg = kilo, l = litro, par, rollo.</div>
                     <span asp-validation-for="Unidad" class="text-danger small"></span>
                 </div>
                 <div class="row">
                     <div class="col-6 mb-3">
                         <label asp-for="Stock" class="form-label"></label>
                         <input asp-for="Stock" type="number" step="0.01" min="0" class="form-control" />
-                        <span asp-validation-for="Stock" class="text-danger small"></span>
+                        <div class="form-text">Cantidad en bodega. Si la unidad es u, par o rollo: sin decimales.</div>
+                    <span asp-validation-for="Stock" class="text-danger small"></span>
                     </div>
                     <div class="col-6 mb-3">
                         <label asp-for="CostoUnitario" class="form-label"></label>
                         <input asp-for="CostoUnitario" type="number" step="0.01" min="0" class="form-control" />
-                        <span asp-validation-for="CostoUnitario" class="text-danger small"></span>
+                        <div class="form-text">Mayor a 0, con punto decimal. Ej.: 48.50</div>
+                    <span asp-validation-for="CostoUnitario" class="text-danger small"></span>
                     </div>
                 </div>
                 <div class="d-flex gap-2">

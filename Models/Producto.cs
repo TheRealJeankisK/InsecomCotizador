@@ -9,6 +9,7 @@ public class Producto
 
     [Required(ErrorMessage = "El nombre es obligatorio.")]
     [StringLength(150)]
+    [RegularExpression(Formatos.Nombre, ErrorMessage = "Debe tener al menos 3 caracteres y alguna letra.")]
     public string Nombre { get; set; } = "";
 
     // NEMA 3R, NEMA 12, MCC, PLC...

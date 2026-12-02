@@ -1,0 +1,11 @@
+@* aviso general cuando el back rechaza el formulario *@
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger d-flex gap-2 align-items-start">
+        <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+        <div>
+            <b>Hay datos con formato incorrecto.</b>
+            <div class="small">Revisa los campos marcados en rojo: debajo de cada uno dice cómo se debe escribir.</div>
+        </div>
+    </div>
+}

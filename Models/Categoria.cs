@@ -9,6 +9,7 @@ public class Categoria
 
     [Required(ErrorMessage = "El nombre es obligatorio.")]
     [StringLength(100)]
+    [RegularExpression(Formatos.Nombre, ErrorMessage = "Debe tener al menos 3 caracteres y alguna letra.")]
     public string Nombre { get; set; } = "";
 
     public List<Material> Materiales { get; set; } = new();

@@ -8,15 +8,19 @@
         <div class="tarjeta">
             <h1 class="h4 titulo-pagina mb-4">@ViewData["Title"]</h1>
             <form asp-action="Guardar" method="post">
+                <partial name="_AvisoErrores" />
                 <input type="hidden" asp-for="Id" />
                 <div class="mb-3">
                     <label asp-for="Nombre" class="form-label"></label>
                     <input asp-for="Nombre" class="form-control" />
+                    <div class="form-text">Mínimo 3 caracteres, con letras. No se puede repetir. Ej.: ABB Ecuador</div>
                     <span asp-validation-for="Nombre" class="text-danger small"></span>
                 </div>
                 <div class="mb-3">
                     <label asp-for="Contacto" class="form-label"></label>
                     <input asp-for="Contacto" class="form-control" placeholder="Teléfono o correo" />
+                    <div class="form-text">Opcional. Un teléfono (02 299 1234) o un correo (ventas@empresa.com).</div>
+                    <span asp-validation-for="Contacto" class="text-danger small"></span>
                 </div>
                 <div class="d-flex gap-2">
                     <button type="submit" class="btn btn-app"><i class="bi bi-save me-1"></i>Guardar</button>

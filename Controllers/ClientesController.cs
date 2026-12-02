@@ -41,6 +41,16 @@ public class ClientesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Guardar(Cliente cliente)
     {
+        // nombre repetido (sin importar mayusculas ni espacios)
+        cliente.RazonSocial = cliente.RazonSocial?.Trim() ?? "";
+        var razonsocial = cliente.RazonSocial.ToLower();
+        if (await _db.Clientes.AnyAsync(x => x.RazonSocial.ToLower() == razonsocial && x.Id != cliente.Id))
+            ModelState.AddModelError(nameof(cliente.RazonSocial), "Ya existe un cliente con esa razón social.");
+
+        // el sector tiene que ser uno de la lista
+        if (!string.IsNullOrEmpty(cliente.Sector) && !Listas.Sectores.Contains(cliente.Sector))
+            ModelState.AddModelError(nameof(cliente.Sector), "Elige un sector de la lista.");
+
         // validacion en el back del dato sensible: el ruc tiene que ser un ruc ecuatoriano valido
         // (aunque alguien se salte el html o el js, aqui no se graba si esta mal)
         var errorRuc = ValidarRuc(cliente.RUC);

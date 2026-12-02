@@ -34,6 +34,12 @@ public class VendedoresController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Guardar(Vendedor vendedor)
     {
+        // correo repetido
+        vendedor.Correo = vendedor.Correo?.Trim() ?? "";
+        var correo = vendedor.Correo.ToLower();
+        if (await _db.Vendedores.AnyAsync(v => v.Correo.ToLower() == correo && v.Id != vendedor.Id))
+            ModelState.AddModelError(nameof(vendedor.Correo), "Ya existe un vendedor con ese correo.");
+
         if (!ModelState.IsValid)
             return View("Formulario", vendedor);
 

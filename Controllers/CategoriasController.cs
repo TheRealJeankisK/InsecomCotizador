@@ -34,6 +34,12 @@ public class CategoriasController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Guardar(Categoria categoria)
     {
+        // nombre repetido (sin importar mayusculas ni espacios)
+        categoria.Nombre = categoria.Nombre?.Trim() ?? "";
+        var nombre = categoria.Nombre.ToLower();
+        if (await _db.Categorias.AnyAsync(x => x.Nombre.ToLower() == nombre && x.Id != categoria.Id))
+            ModelState.AddModelError(nameof(categoria.Nombre), "Ya existe una categoría con ese nombre.");
+
         if (!ModelState.IsValid)
             return View("Formulario", categoria);
 

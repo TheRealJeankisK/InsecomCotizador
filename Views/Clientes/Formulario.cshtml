@@ -2,7 +2,7 @@
 @{
     var esNuevo = Model.Id == 0;
     ViewData["Title"] = esNuevo ? "Nuevo cliente" : "Editar cliente";
-    var sectores = new[] { "Petróleo", "Minería", "Energía y subestaciones", "Telecomunicaciones", "Infraestructura", "Manufactura", "Otro" };
+    var sectores = Listas.Sectores;  // la misma lista que revisa el back
 }
 
 <div class="row justify-content-center">
@@ -10,19 +10,22 @@
         <div class="tarjeta">
             <h1 class="h4 titulo-pagina mb-4">@ViewData["Title"]</h1>
             <form asp-action="Guardar" method="post">
+                <partial name="_AvisoErrores" />
                 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
                 <input type="hidden" asp-for="Id" />
 
                 <div class="mb-3">
                     <label asp-for="RazonSocial" class="form-label"></label>
                     <input asp-for="RazonSocial" class="form-control" />
+                    <div class="form-text">Mínimo 3 caracteres, con letras. No se puede repetir. Ej.: Telconet Andina S.A.</div>
                     <span asp-validation-for="RazonSocial" class="text-danger small"></span>
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label asp-for="RUC" class="form-label"></label>
                         <input asp-for="RUC" class="form-control" maxlength="13" />
-                        <span asp-validation-for="RUC" class="text-danger small"></span>
+                        <div class="form-text">13 dígitos, sin guiones. Ej.: 1790012345001</div>
+                    <span asp-validation-for="RUC" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label asp-for="Sector" class="form-label"></label>
@@ -39,15 +42,20 @@
                 <div class="mb-3">
                     <label asp-for="Contacto" class="form-label"></label>
                     <input asp-for="Contacto" class="form-control" placeholder="Persona de contacto" />
+                    <div class="form-text">Opcional. Solo letras y espacios. Ej.: Ing. Carlos Vega</div>
+                    <span asp-validation-for="Contacto" class="text-danger small"></span>
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label asp-for="Telefono" class="form-label"></label>
                         <input asp-for="Telefono" class="form-control" />
+                        <div class="form-text">Opcional. Solo números. Ej.: 02 299 1234 o 0991234567</div>
+                        <span asp-validation-for="Telefono" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label asp-for="Correo" class="form-label"></label>
                         <input asp-for="Correo" class="form-control" />
+                        <div class="form-text">Opcional. Ej.: compras@empresa.com</div>
                         <span asp-validation-for="Correo" class="text-danger small"></span>
                     </div>
                 </div>

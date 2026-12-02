@@ -236,3 +236,15 @@ body {
 .navbar-app {
   border-bottom: 3px solid var(--color-acento);
 }
+
+/* campos con error: borde rojo (la clase la pone asp.net y la validacion de jquery) */
+.input-validation-error {
+    border-color: #dc3545 !important;
+    background-color: #fff5f5;
+}
+
+/* leyenda debajo de cada campo con el formato esperado */
+.form-text {
+    font-size: .8rem;
+    color: #6b7280;
+}
